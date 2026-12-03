@@ -1,1 +1,1 @@
-https://pasiu49.github.io/wiskus/
+Strona Wyjazdu Interdyscyplinarnego Studentów Kognitywistyki
