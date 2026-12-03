@@ -8,18 +8,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const sideMenu = document.querySelector(".side-menu");
   // Pobierz główny kontener (zakładając, że to on obsługuje scrollowanie)
   const mainContainer = document.querySelector('main');
-  const root = document.documentElement;
-  const SUN_MIN = 50;
-  const SUN_MAX = 90;
-  const SUN_START = { r: 255, g: 204, b: 0 };
-  const SUN_END = { r: 255, g: 167, b: 6 };
-
   /**
    * Funkcja do animacji tekstu.
    * Powoduje zanikanie i przesuwanie tekstu w górę, a następnie pojawianie się go z efektem.
    * @param {HTMLElement} element - Element HTML do animowania.
    */
   function animateText(element) {
+    if (element.closest('.mycelium-home') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     element.style.opacity = '0'; // Ustaw początkową przezroczystość na 0
     element.style.transform = 'translateY(-20px)'; // Przesuń element 20px w górę
     element.style.transition = 'opacity 0.3s ease, transform 0.3s ease'; // Dodaj płynne przejście
@@ -42,46 +37,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return mainContainer ? mainContainer.scrollTop : window.scrollY;
   }
 
-  function updateSunScale() {
-    const maxScroll = mainContainer
-      ? (mainContainer.scrollHeight - mainContainer.clientHeight)
-      : (document.documentElement.scrollHeight - window.innerHeight);
-
-    const progress = maxScroll > 0
-      ? Math.min(Math.max(getScrollPosition() / maxScroll, 0), 1)
-      : 0;
-
-    const sunSize = SUN_MIN + (SUN_MAX - SUN_MIN) * progress;
-    const sunR = Math.round(SUN_START.r + (SUN_END.r - SUN_START.r) * progress);
-    const sunG = Math.round(SUN_START.g + (SUN_END.g - SUN_START.g) * progress);
-    const sunB = Math.round(SUN_START.b + (SUN_END.b - SUN_START.b) * progress);
-    const isMobile = window.matchMedia('(max-width: 768px)').matches;
-    const sunTintAlpha = isMobile
-      ? (0.03 + (0.15 * progress))
-      : (0.08 + (0.42 * progress));
-    const sunTintAlphaMid = sunTintAlpha * 0.55;
-    const sunTintAlphaLow = sunTintAlpha * 0.18;
-    const viewportMin = Math.min(window.innerWidth, window.innerHeight);
-    const sunGlowSize = (sunSize / 100) * viewportMin;
-
-    root.style.setProperty('--sun-size', `${sunSize.toFixed(2)}%`);
-    root.style.setProperty('--sun-r', `${sunR}`);
-    root.style.setProperty('--sun-g', `${sunG}`);
-    root.style.setProperty('--sun-b', `${sunB}`);
-    root.style.setProperty('--sun-tint-alpha', `${sunTintAlpha.toFixed(3)}`);
-    root.style.setProperty('--sun-tint-alpha-mid', `${sunTintAlphaMid.toFixed(3)}`);
-    root.style.setProperty('--sun-tint-alpha-low', `${sunTintAlphaLow.toFixed(3)}`);
-    root.style.setProperty('--sun-glow-size', `${sunGlowSize.toFixed(1)}px`);
-  }
-
-
   // Zmienna do przechowywania ostatnio aktywnej sekcji
   let lastActiveSection = null;
 
   /**
    * Funkcja aktualizująca aktywną sekcję na podstawie pozycji scrolla.
    * Odpowiada za podświetlanie linków w menu, animowanie tekstu w sekcjach
-   * i zmianę koloru menu bocznego.
+   * po zmianie sekcji.
    */
   function updateActiveSection() {
     const currentPos = getScrollPosition(); // Pobierz aktualną pozycję scrolla
@@ -116,26 +78,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
 
-      // Zdefiniuj mapowanie klas sekcji na klasy kolorów menu - opisane w styles.css
-      const menuClasses = {
-        'light': 'menu-light',
-        'dark': 'menu-dark',
-        'dark-blue': 'menu-dark-blue',  
-      };
-
-      // Usuń wszystkie klasy kolorów menu z menu bocznego
-      Object.values(menuClasses).forEach(className => {
-        sideMenu.classList.remove(className);
-      });
-
-      // Dodaj odpowiednią klasę koloru menu na podstawie klasy aktywnej sekcji
-      for (const [sectionClass, menuClass] of Object.entries(menuClasses)) {
-        if (activeSection.classList.contains(sectionClass)) {
-          sideMenu.classList.add(menuClass);
-          break; // Przestań szukać po znalezieniu dopasowania
-        }
-      }
-
       // Zapisz aktualną sekcję jako ostatnio aktywną
       lastActiveSection = activeSection;
     }
@@ -166,7 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (targetSection) {
         mainContainer.scrollTo({
           top: targetSection.offsetTop,
-          behavior: "smooth"
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? "instant" : "smooth"
         });
       }
     });
@@ -182,14 +124,11 @@ document.addEventListener("DOMContentLoaded", () => {
     // Zaplanuj aktualizacje na następną klatkę animacji
     scrollTimeout = requestAnimationFrame(() => {
       updateActiveSection();
-      updateSunScale();
     });
   });
 
   // Wywołaj początkową aktualizację po załadowaniu strony
   updateActiveSection();
-  updateSunScale();
-  window.addEventListener('resize', updateSunScale);
 });
 
 // Drugi blok kodu wykonywany po załadowaniu DOM, obsługujący menu hamburgerowe
